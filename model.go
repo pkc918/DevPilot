@@ -10,12 +10,23 @@ import (
 
 const (
 	AppName        = "DevPilot"
-	AppVersion     = "0.2.0"
-	AppBuild       = "39"
 	ReleaseRepo    = "pkc918/DevPilot"
 	ReleaseAPIURL  = "https://api.github.com/repos/" + ReleaseRepo + "/releases/latest"
 	ReleasePageURL = "https://github.com/" + ReleaseRepo + "/releases/latest"
 )
+
+var (
+	AppVersion = "0.2.0"
+	AppBuild   = "39"
+)
+
+func normalizeAppVersion(packagedVersion, fallback string) string {
+	version := strings.TrimPrefix(strings.TrimSpace(packagedVersion), "v")
+	if version == "" {
+		return fallback
+	}
+	return version
+}
 
 type PortProtocol string
 

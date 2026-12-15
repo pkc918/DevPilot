@@ -1,0 +1,138 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Validate release tag
+        id: version
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          if [[ "$tag" == "$version" || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag '$tag' must start with v and use MAJOR.MINOR.PATCH, for example v0.2.0"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.validate.outputs.tag }}
+
+  publish:
+    needs:
+      - validate
+      - build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: DevPilot-*
+          path: dist
+          merge-multiple: true
+
+      - name: Normalize and verify artifacts
+        shell: bash
+        run: |
+          mv "dist/devpilot-${RELEASE_VERSION}.dmg" "dist/DevPilot-${RELEASE_TAG}.dmg"
+          required=(
+            "dist/DevPilot-${RELEASE_TAG}.dmg"
+            "dist/devpilot-setup-${RELEASE_VERSION}-amd64.exe"
+            "dist/devpilot-setup-${RELEASE_VERSION}-arm64.exe"
+            "dist/devpilot-${RELEASE_VERSION}-linux-amd64.tar.gz"
+            "dist/devpilot-${RELEASE_VERSION}-linux-arm64.tar.gz"
+            "dist/devpilot_${RELEASE_VERSION}_amd64.deb"
+            "dist/devpilot_${RELEASE_VERSION}_arm64.deb"
+            "dist/devpilot-${RELEASE_VERSION}-1.x86_64.rpm"
+            "dist/devpilot-${RELEASE_VERSION}-1.aarch64.rpm"
+          )
+          for file in "${required[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing release artifact: $file"
+              exit 1
+            fi
+          done
+          ls -lh dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+      - name: Calculate Homebrew cask checksum
+        id: cask
+        shell: bash
+        run: |
+          sha256="$(sha256sum "dist/DevPilot-${RELEASE_TAG}.dmg" | awk '{print $1}')"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Validate Homebrew tap token
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::error::Missing repository secret HOMEBREW_TAP_TOKEN. It must have Contents read/write access to pkc918/homebrew-tap."
+            exit 1
+          fi
+
+      - name: Checkout Homebrew tap
+        uses: actions/checkout@v4
+        with:
+          repository: pkc918/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+
+      - name: Update Homebrew cask
+        working-directory: homebrew-tap
+        env:
+          CASK_VERSION: ${{ needs.validate.outputs.version }}
+          CASK_SHA256: ${{ steps.cask.outputs.sha256 }}
+        shell: bash
+        run: |
+          cask_file="Casks/devpilot.rb"
+          if [ ! -f "$cask_file" ]; then
+            echo "::error::Missing $cask_file in pkc918/homebrew-tap"
+            exit 1
+          fi
+
+          perl -0pi -e 's/version "[^"]+"/version "$ENV{CASK_VERSION}"/; s/sha256 "[^"]+"/sha256 "$ENV{CASK_SHA256}"/' "$cask_file"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet -- "$cask_file"; then
+            echo "Homebrew cask is already up to date."
+            exit 0
+          fi
+
+          git add "$cask_file"
+          git commit -m "Update DevPilot to $CASK_VERSION"
+          git push

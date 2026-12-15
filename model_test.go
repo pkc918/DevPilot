@@ -332,3 +332,21 @@ func TestProcessBrandsAndNames(t *testing.T) {
 		t.Fatalf("CleanProcessName = %q", got)
 	}
 }
+
+func TestNormalizeAppVersion(t *testing.T) {
+	tests := []struct {
+		packaged string
+		fallback string
+		want     string
+	}{
+		{packaged: "0.3.0", fallback: "0.2.0", want: "0.3.0"},
+		{packaged: "v0.3.0", fallback: "0.2.0", want: "0.3.0"},
+		{packaged: "  v1.2.3  ", fallback: "0.2.0", want: "1.2.3"},
+		{packaged: "", fallback: "0.2.0", want: "0.2.0"},
+	}
+	for _, tc := range tests {
+		if got := normalizeAppVersion(tc.packaged, tc.fallback); got != tc.want {
+			t.Errorf("normalizeAppVersion(%q, %q) = %q, want %q", tc.packaged, tc.fallback, got, tc.want)
+		}
+	}
+}

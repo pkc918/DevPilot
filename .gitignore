@@ -1,5 +1,6 @@
 /build/
 /.mygo/
+/.pnpm-store/
 *.syso
 .DS_Store
 coverage.out

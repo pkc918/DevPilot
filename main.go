@@ -19,11 +19,13 @@ type desktopApp struct {
 
 func main() {
 	mygo.App.SetName(AppName)
-	mygo.App.SetVersion(AppVersion)
 
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
+
+	AppVersion = normalizeAppVersion(mygo.App.Version(), AppVersion)
+	mygo.App.SetVersion(AppVersion)
 
 	app := newDesktopApp()
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {

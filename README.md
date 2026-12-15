@@ -1,8 +1,14 @@
 # DevPilot
 
+[![CI](https://github.com/pkc918/DevPilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pkc918/DevPilot/actions/workflows/ci.yml)
+[![Release](https://github.com/pkc918/DevPilot/actions/workflows/release.yml/badge.svg)](https://github.com/pkc918/DevPilot/actions/workflows/release.yml)
+[![macOS 13+](https://img.shields.io/badge/macOS-13.0%2B-blue)](https://developer.apple.com/macos/)
+[![Windows 10+](https://img.shields.io/badge/Windows-10%2B-0078D4)](https://www.microsoft.com/windows/)
+[![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-FCC624)](https://kernel.org/)
+
 DevPilot 是一个跨平台桌面端口监控工具，用于查看本机开发服务占用的端口、协议、进程、PID、监听地址和项目目录，并快速关闭不需要的服务。
 
-当前实现基于 Go 和 [mygo](https://github.com/egoist/mygo) 原生 UI，从 `main` 分支的 macOS Swift 实现和 Windows 实现重构而来，支持 macOS、Windows、Linux 三端。应用不包含 WebView、HTML、JavaScript 或 cgo 依赖。
+当前实现基于 Go 和 [mygo](https://github.com/egoist/mygo) 原生 UI，从原 macOS Swift 实现和 Windows Tauri 实现重构而来，支持 macOS、Windows、Linux 三端。应用不包含 WebView、HTML、JavaScript 或 cgo 依赖。
 
 ## 功能
 
@@ -19,6 +25,20 @@ DevPilot 是一个跨平台桌面端口监控工具，用于查看本机开发�
 - **手动刷新**：工具栏刷新按钮或 `Cmd/Ctrl + R`
 - **设置持久化**：自动刷新开关保存到平台标准用户数据目录下的 `settings.json`
 - **更新检查**：通过 GitHub Releases API 获取最新版本，发现新版本后打开官方下载页
+
+## 下载与安装
+
+前往 [Releases](https://github.com/pkc918/DevPilot/releases) 下载对应平台的发布产物：
+
+- macOS：`DevPilot-v<版本>.dmg`，打开后将 `DevPilot.app` 拖入 Applications
+- Windows：`devpilot-setup-<版本>-amd64.exe` 或 `devpilot-setup-<版本>-arm64.exe`
+- Linux：`devpilot-<版本>-linux-<架构>.tar.gz`，以及对应的 `.deb` 和 `.rpm` 包
+
+macOS 也可以使用 Homebrew 安装：
+
+```bash
+brew install --cask pkc918/tap/devpilot
+```
 
 ## 三端实现
 
@@ -45,9 +65,11 @@ update.go               GitHub Releases 更新检查
 icons.go                图标资源、进程品牌识别和托盘图标生成
 ui_*.go                 主窗口、设置弹层、托盘浮层和主题
 resources/              应用图标与进程品牌图标
+web/                    Nuxt 4 官网与 Vercel 部署配置
+.github/workflows/       测试、三端构建和标签发布工作流
 ```
 
-与 `main` 分支的实现对应关系如下：
+与原 macOS 和 Windows 实现的对应关系如下：
 
 | 原实现 | mygo 重构 |
 | --- | --- |
@@ -90,13 +112,36 @@ go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
 产物写入 `build/`，该目录不纳入 Git 跟踪：
 
 - macOS：通用架构 `DevPilot.app` 和 DMG，DMG 与签名在 macOS 上生成
-- Windows：x64 `DevPilot.exe`。安装 NSIS 后会额外生成安装程序
+- Windows：x64 `DevPilot.exe` 和 NSIS 安装程序。Windows 上 MyGo 会自动下载 NSIS；macOS 和 Linux 需要预装 NSIS 才生成本地安装程序
 - Linux：可执行文件、`.desktop` 入口、`.tar.gz` 归档、`.deb`、`.rpm` 和 `PKGBUILD`
 
 如只需 Windows ARM64 或 Linux ARM64，可将目标加入 `-platform`，例如：
 
 ```bash
 go tool mygo build -platform windows/arm64,linux/arm64
+```
+
+为标签构建时，可以通过 `-version` 同时更新安装包元数据和应用内显示的版本：
+
+```bash
+go tool mygo build -platform darwin/universal -version v0.2.0
+```
+
+## CI 与发布
+
+- [CI](.github/workflows/ci.yml) 在推送到 `main`、Pull Request 和手动触发时运行，检查 Go 格式与模块文件，在 macOS、Windows、Linux 上执行测试和 MyGo Vet，并构建 macOS 通用 DMG、Windows x64/ARM64 安装程序以及 Linux x64/ARM64 安装包；同时测试、类型检查并构建 `web/` 官网
+- [Release](.github/workflows/release.yml) 在推送 `vX.Y.Z` 标签时运行，将标签版本注入三端安装包并更新 macOS 构建号，发布 GitHub Release，并更新 Homebrew Cask 的版本号和 DMG 校验值
+
+## 官网
+
+官网位于 `web/`，使用 Nuxt 4，可直接部署到 Vercel。Vercel 项目的 Root Directory 设置为 `web`，其余使用 Nuxt.js 默认配置。
+
+```bash
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web dev
+pnpm --dir web test
+pnpm --dir web typecheck
+pnpm --dir web build
 ```
 
 ## 项目服务分类
@@ -112,7 +157,7 @@ macOS 排除 `/Applications/`、`~/Applications/`、`/usr/sbin/`、`/usr/libexec
 
 Linux 排除 `/usr/sbin/`、`/usr/libexec/`、`/sbin/`、`/lib/systemd/`、`/snap/` 和 `/var/lib/`。
 
-Windows 在存在工作目录时以工作目录判断项目归属，排除 Windows、Program Files、ProgramData 和 AppData 目录。工作目录缺失时排除上述系统安装根目录。这个规则与 `main/windows` 的实现一致，因此项目目录中的进程即使可执行文件位于 `Program Files`，也会被识别为项目服务。
+Windows 在存在工作目录时以工作目录判断项目归属，排除 Windows、Program Files、ProgramData 和 AppData 目录。工作目录缺失时排除上述系统安装根目录。这个规则与原 Windows 实现一致，因此项目目录中的进程即使可执行文件位于 `Program Files`，也会被识别为项目服务。
 
 UDP 端口会显示在「全部端口」范围中，但不会计入项目服务。
 

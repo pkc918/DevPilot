@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Release tag to embed in packaged builds, for example v0.2.0
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check Go formatting
+        shell: bash
+        run: |
+          files="$(gofmt -l .)"
+          if [ -n "$files" ]; then
+            echo "The following Go files need gofmt:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Check module files
+        run: go mod tidy -diff
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.4.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install website dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test website
+        run: pnpm test
+
+      - name: Type-check website
+        run: pnpm typecheck
+
+      - name: Build website
+        run: pnpm build
+
+  macos:
+    runs-on: macos-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Vet
+        run: go tool mygo vet
+
+      - name: Build macOS app
+        shell: bash
+        run: |
+          args=(-platform darwin/universal -o build)
+          if [ -n "$RELEASE_VERSION" ]; then
+            args+=(-version "$RELEASE_VERSION")
+            jq --arg build "${GITHUB_RUN_NUMBER}" \
+              '.macos.infoPlist.CFBundleVersion = $build' \
+              mygo.json > mygo.json.tmp
+            mv mygo.json.tmp mygo.json
+            export MYGO_LDFLAGS="-X main.AppBuild=${GITHUB_RUN_NUMBER}"
+          fi
+          go tool mygo build "${args[@]}"
+          mkdir -p release
+          cp build/darwin-universal/*.dmg release/
+
+      - name: Upload macOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevPilot-macOS
+          if-no-files-found: error
+          retention-days: 7
+          path: release/*.dmg
+
+  windows:
+    runs-on: windows-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Vet
+        run: go tool mygo vet
+
+      - name: Build Windows apps and installers
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_VERSION) {
+            go tool mygo build -platform windows/amd64,windows/arm64 -o build -version "$env:RELEASE_VERSION"
+          } else {
+            go tool mygo build -platform windows/amd64,windows/arm64 -o build
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item build/windows-amd64/devpilot-setup-*.exe release/
+          Copy-Item build/windows-arm64/devpilot-setup-*.exe release/
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevPilot-Windows
+          if-no-files-found: error
+          retention-days: 7
+          path: release/*.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Vet
+        run: go tool mygo vet
+
+      - name: Build Linux packages
+        shell: bash
+        run: |
+          args=(-platform linux/amd64,linux/arm64 -o build)
+          if [ -n "$RELEASE_VERSION" ]; then
+            args+=(-version "$RELEASE_VERSION")
+          fi
+          go tool mygo build "${args[@]}"
+          mkdir -p release
+          cp build/linux-amd64/*.tar.gz build/linux-amd64/*.deb build/linux-amd64/*.rpm release/
+          cp build/linux-arm64/*.tar.gz build/linux-arm64/*.deb build/linux-arm64/*.rpm release/
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevPilot-Linux
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            release/*.tar.gz
+            release/*.deb
+            release/*.rpm
