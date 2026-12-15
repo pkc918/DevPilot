@@ -16,7 +16,7 @@ const (
 )
 
 var (
-	AppVersion = "0.2.0"
+	AppVersion = "1.0.0"
 	AppBuild   = "39"
 )
 

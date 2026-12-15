@@ -24,7 +24,7 @@
           <span class="sidebar-label">TOOLS</span>
           <div class="sidebar-item active"><i /> PORT</div>
           <div class="sidebar-footer">
-            <span>v0.1.9</span>
+            <span>v1.0.0</span>
             <i />
           </div>
         </aside>

@@ -431,7 +431,7 @@ func TestMainViewSettingsUpdateAndPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	for _, text := range []string{"设置与更新", "自动刷新端口状态", "v0.2.0", "Build 39"} {
+	for _, text := range []string{"设置与更新", "自动刷新端口状态", "v1.0.0", "Build 39"} {
 		if !tt.HasText(text) {
 			t.Errorf("settings dialog missing %q: %q", text, tt.Texts())
 		}
@@ -492,7 +492,7 @@ func TestSettingsDialogLatestVersionAndErrorStates(t *testing.T) {
 				CurrentVersion: AppVersion,
 				LatestVersion:  AppVersion,
 			}},
-			wantText: "当前已是最新版本（v0.2.0）",
+			wantText: "当前已是最新版本（v1.0.0）",
 		},
 		{
 			name:     "error",

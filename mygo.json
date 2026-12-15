@@ -2,7 +2,7 @@
   "name": "DevPilot",
   "slug": "devpilot",
   "identifier": "pkc918.DevPilot",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "publisher": "pkc918",
   "out": "build",
   "icon": "resources/icon.png",
