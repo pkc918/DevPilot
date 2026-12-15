@@ -2,7 +2,7 @@ package main
 
 import (
 	"os"
-	"path/filepath"
+	"path"
 	"strings"
 )
 
@@ -183,10 +183,10 @@ func isDarwinUserExecutable(executablePath, homeDir string) bool {
 	if executablePath == "" {
 		return true
 	}
-	lower := strings.ToLower(filepath.Clean(executablePath))
+	lower := strings.ToLower(path.Clean(executablePath))
 	appPrefixes := []string{"/applications/"}
 	if homeDir != "" {
-		appPrefixes = append(appPrefixes, strings.ToLower(filepath.Clean(homeDir))+"/applications/")
+		appPrefixes = append(appPrefixes, strings.ToLower(path.Clean(homeDir))+"/applications/")
 	}
 	for _, prefix := range appPrefixes {
 		if strings.HasPrefix(lower+"/", prefix) {
@@ -213,7 +213,7 @@ func isLinuxUserExecutable(executablePath string) bool {
 	if executablePath == "" {
 		return true
 	}
-	lower := filepath.Clean(executablePath)
+	lower := path.Clean(executablePath)
 	systemPrefixes := []string{
 		"/usr/sbin/",
 		"/usr/libexec/",
