@@ -1,25 +1,5 @@
+/build/
+/.mygo/
+*.syso
 .DS_Store
-
-# Xcode user state
-*.xcuserstate
-xcuserdata/
-
-# Build products
-.build/
-DerivedData/
-build/
-
-# SwiftPM / Xcode generated
-.swiftpm/
-Package.resolved
-!macos/DevPilot.xcodeproj/project.xcworkspace/xcshareddata/
-!macos/DevPilot.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
-!macos/DevPilot.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-
-# macOS app artifacts
-*.dSYM
-*.xcarchive
-
-# Local package manager cache
-.pnpm-store/
-.idea
+coverage.out

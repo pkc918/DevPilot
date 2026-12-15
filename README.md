@@ -1,113 +1,131 @@
 # DevPilot
 
-[![macOS](https://img.shields.io/badge/macOS-15.0%2B-blue)](https://developer.apple.com/macos/)
-[![Windows](https://img.shields.io/badge/Windows-10%2B-0078D4)](windows/)
-[![Xcode](https://img.shields.io/badge/Xcode-16%2B-blue)](https://developer.apple.com/xcode/)
-[![Swift](https://img.shields.io/badge/Swift-6.0%2B-orange)](https://swift.org)
+DevPilot 是一个跨平台桌面端口监控工具，用于查看本机开发服务占用的端口、协议、进程、PID、监听地址和项目目录，并快速关闭不需要的服务。
 
-macOS 菜单栏与 Windows 系统托盘端口监控工具。AI 编码 agent 跑完任务经常留下一堆没关的服务端口，得回命令行手动清理。DevPilot 把这些端口直接挂在桌面系统栏 —— 哪个进程、什么协议、跑在哪个项目目录一目了然，点一下就能关。
-
-<img src="assets/product.png" alt="DevPilot 主窗口" width="800">
-
-<img src="assets/menubar.png" alt="DevPilot 菜单栏" width="400">
+当前实现基于 Go 和 [mygo](https://github.com/egoist/mygo) 原生 UI，从 `main` 分支的 macOS Swift 实现和 Windows 实现重构而来，支持 macOS、Windows、Linux 三端。应用不包含 WebView、HTML、JavaScript 或 cgo 依赖。
 
 ## 功能
 
-- **系统栏速览** — 点击 macOS 菜单栏或 Windows 系统托盘图标弹出端口卡片列表
-- **范围筛选** — 切换「项目服务」仅看开发相关端口，或「全部端口」查看所有 TCP/UDP 监听
-- **协议筛选** — TCP / UDP 分段切换
-- **进程溯源** — `go run main.go` 编译出的 `main` 二进制自动关联到父进程 `go`
-- **项目路径** — 显示服务的工作目录，hover 查看完整路径，右键可拷贝路径或在 Finder / Windows 资源管理器中打开
-- **一键终止** — 右键端口 → 关闭服务，自动去重 PID 后在 macOS 发送 `SIGTERM`、在 Windows 终止进程树
-- **搜索过滤** — 支持端口号、进程名、父进程、PID、用户、地址、项目路径
-- **自动刷新** — 每 3 秒自动扫描（可在设置中关闭），带 2.5 秒最小间隔防抖
-- **手动刷新** — 工具栏按钮或 `Cmd + R` / `Ctrl + R` 快捷键
+- **系统栏速览**：点击 macOS 菜单栏、Windows 通知区域或 Linux StatusNotifierItem 打开项目服务浮层
+- **主窗口**：显示端口表格、服务统计、扫描诊断信息、手动刷新与设置入口
+- **范围筛选**：切换「项目服务」和「全部端口」
+- **协议筛选**：在「全部」、TCP、UDP 之间切换
+- **搜索过滤**：支持端口号、进程名、父进程、PID、用户、监听地址和项目路径
+- **端口分组**：同一端口的多个监听进程可展开或折叠，详情行可单独关闭
+- **进程溯源**：项目服务优先显示非 shell 父进程名，便于识别 `npm`、`pnpm`、`go`、`brew` 等启动器
+- **项目路径**：显示工作目录末级名称，悬停查看完整路径，点击在文件管理器中打开，右键可拷贝路径
+- **一键终止**：右键服务关闭对应进程，多个进程按 PID 去重后统一处理
+- **自动刷新**：默认每 3 秒扫描一次，带 2.5 秒最小间隔，可在设置中关闭
+- **手动刷新**：工具栏刷新按钮或 `Cmd/Ctrl + R`
+- **设置持久化**：自动刷新开关保存到平台标准用户数据目录下的 `settings.json`
+- **更新检查**：通过 GitHub Releases API 获取最新版本，发现新版本后打开官方下载页
 
-## 安装
+## 三端实现
 
-### Homebrew
+| 平台 | 端口扫描 | 进程信息 | 终止方式 |
+| --- | --- | --- | --- |
+| macOS | `lsof -iTCP -sTCP:LISTEN -iUDP` | `lsof` 解析可执行文件、工作目录、用户和父进程 | 对去重后的 PID 发送 `SIGTERM` |
+| Linux | `/proc/net/tcp`、`tcp6`、`udp`、`udp6` 与 socket inode 映射 | `/proc/<pid>` 读取命令、可执行文件、工作目录、父进程和 UID | 对去重后的 PID 发送 `SIGTERM` |
+| Windows | IP Helper API 的 `GetExtendedTcpTable` 和 `GetExtendedUdpTable` | Toolhelp 快照、进程令牌、PEB 工作目录读取，并兼容 WOW64 目标进程 | 使用 `taskkill /PID <pid> /T`，失败后追加 `/F` |
 
-```bash
-brew install --cask pkc918/tap/devpilot
-```
-
-### 直接下载
-
-前往 [Releases](https://github.com/pkc918/DevPilot/releases) 下载最新 `DevPilot.dmg`，拖入 Applications 即可。首次打开需右键 → 打开。
-
-### 从源码构建
-
-```bash
-git clone git@github.com:pkc918/DevPilot.git
-cd DevPilot
-xcodebuild -project macos/DevPilot.xcodeproj -scheme DevPilot -configuration Release
-```
-
-或用 Xcode 打开 `macos/DevPilot.xcodeproj`，选择 Debug scheme 运行。
-
-要求 macOS 15+，Xcode 16+。
-
-### Windows 源码构建
-
-Windows 10/11 安装 Rust MSVC、Microsoft C++ Build Tools、WebView2 与 Node.js 22 后：
-
-```powershell
-cd windows
-npm ci
-npm test
-npm run build
-```
-
-Tauri Windows 端的详细架构、权限与开发说明见 [`windows/README.md`](windows/README.md)。
+主窗口保留关闭后隐藏到托盘的行为。托盘创建失败时，关闭主窗口会直接退出应用，避免留下无界面的后台进程。macOS 保留 Dock 图标，与 Swift 原应用一致。
 
 ## 项目结构
 
-```
-macos/
-├── DevPilot.xcodeproj/
-├── DevPilotInfo.plist
-└── DevPilot/
-    ├── DevPilotApp.swift          # 入口：NSStatusBar 菜单栏 + 主窗口 + 设置
-    ├── ContentView.swift          # 主界面：侧边栏 + 端口表格 + 筛选栏
-    ├── SettingsView.swift         # 设置面板（自动刷新开关 + 更新检查）
-    ├── UpdateController.swift     # Sparkle 2 自动更新控制器
-    ├── AppVersionInfo.swift       # 版本号工具
-    ├── Models/
-    │   └── PortUsage.swift        # 端口数据模型 + isProjectService 分类逻辑
-    ├── Services/
-    │   └── PortScanner.swift      # lsof 扫描 + libproc 进程信息 + kill
-    └── Stores/
-        └── PortMonitorStore.swift # 状态管理 + 双缓冲 + 范围感知刷新
+```text
+main.go                 应用入口、单实例、窗口与托盘生命周期、菜单
+model.go                端口模型、筛选、排序、分组、统计和分类规则
+appstate.go             应用状态、刷新周期、终止流程、设置与更新状态
+scanner*.go             三端端口扫描与系统进程解析
+terminate_unix.go       Unix 进程终止
+identity_*.go           平台用户身份信息
+platform.go             文件管理器、剪贴板和外部链接集成
+settings.go             设置加载与原子写入
+update.go               GitHub Releases 更新检查
+icons.go                图标资源、进程品牌识别和托盘图标生成
+ui_*.go                 主窗口、设置弹层、托盘浮层和主题
+resources/              应用图标与进程品牌图标
 ```
 
-Windows 版本位于 `windows/`，采用 Tauri 2 + Rust + Vite + TypeScript；发布标签会由 Windows CI 生成 NSIS `.exe` 和 WiX `.msi` 安装包。
+与 `main` 分支的实现对应关系如下：
 
-## 分类逻辑
+| 原实现 | mygo 重构 |
+| --- | --- |
+| `DevPilotApp.swift` | `main.go`、`ui_tray.go` |
+| `ContentView.swift` | `ui_main.go`、`ui_components.go` |
+| `SettingsView.swift` | `ui_settings.go`、`settings.go` |
+| `PortUsage.swift` | `model.go` |
+| `PortMonitorStore.swift` | `appstate.go` |
+| `PortScanner.swift` | `scanner_darwin.go`、`scanner_lsof.go` |
+| `UpdateController.swift` | `update.go` |
+| `windows/src-tauri/src/scanner.rs` | `scanner_windows.go`、`scanner_wintable.go` |
 
-端口被归入「项目服务」需同时满足：
+## 运行要求
 
-1. TCP 协议且 LISTEN 状态
-2. 监听本地地址（`localhost` / `0.0.0.0` / `*` / `::` / `::1` / `127.*`）
-3. 属于当前用户
-4. 二进制不在以下路径前缀中：
-   - `/Applications/` / `~/Applications/`
-   - `/usr/sbin/` / `/usr/libexec/` / `/sbin/`
-   - `/System/Library/` / `/Library/Apple/`
+- 开发工具：Go 1.27.5 或更高版本，原生 UI 项目不需要 Bun 或 Node.js
+- macOS：macOS 13 或更高版本，支持 Apple Silicon 与 Intel
+- Windows：Windows 10 或 11，支持 x64 与 ARM64，原生 UI 不需要 WebView2 Runtime
+- Linux：x64 或 ARM64，需要 GTK 4.14 或更高版本，原生 UI 不需要 WebKitGTK
 
-UDP 端口同样会被扫描，显示在「全部端口」范围中。
+Linux 托盘依赖桌面面板支持 StatusNotifierItem。KDE Plasma 和多数现代面板默认支持。GNOME 需要安装 AppIndicator 扩展后才能显示托盘图标。系统栏不可用时，仍可通过应用菜单或桌面入口打开主窗口。
 
-## 技术栈
+## 开发与测试
 
-- SwiftUI + AppKit（`NSStatusBar` / `NSPopover` 菜单栏）
-- `lsof` 端口扫描 + CWD 解析
-- `libproc`（`proc_pidpath` / `proc_pidinfo`）进程信息
-- `NSWorkspace` Finder 集成 + `NSPasteboard` 路径拷贝
-- [Sparkle 2](https://sparkle-project.org) 自动更新
-- GitHub Actions 自动构建 + appcast 生成
-- Tauri 2 + Rust + Vite + TypeScript（Windows）
-- Windows IP Helper API + `sysinfo` 进程信息
-- GitHub Actions 构建 Windows NSIS / MSI 安装包
+```bash
+go tool mygo dev
+go test ./...
+go tool mygo vet
+```
 
-## 友情链接
+测试覆盖端口模型、筛选搜索、分组展开、三端解析器、设置持久化、更新检查、应用状态、主窗口交互、托盘视图、最小窗口布局和真实平台监听器扫描与终止。macOS 和 Linux 的集成测试会启动临时 TCP 监听进程，验证扫描结果、项目服务分类和进程终止。
 
-- [LINUX DO](https://linux.do/)
+## 构建
+
+生成 macOS、Windows 和 Linux 构建：
+
+```bash
+go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
+```
+
+产物写入 `build/`，该目录不纳入 Git 跟踪：
+
+- macOS：通用架构 `DevPilot.app` 和 DMG，DMG 与签名在 macOS 上生成
+- Windows：x64 `DevPilot.exe`。安装 NSIS 后会额外生成安装程序
+- Linux：可执行文件、`.desktop` 入口、`.tar.gz` 归档、`.deb`、`.rpm` 和 `PKGBUILD`
+
+如只需 Windows ARM64 或 Linux ARM64，可将目标加入 `-platform`，例如：
+
+```bash
+go tool mygo build -platform windows/arm64,linux/arm64
+```
+
+## 项目服务分类
+
+端口被归入「项目服务」需要同时满足以下条件：
+
+1. 协议为 TCP，状态为 `LISTEN`
+2. 监听本地地址，包括 `localhost`、`*`、`0.0.0.0`、`::`、`[::]`、`::1`、`[::1]` 和 `127.*`
+3. PID 大于 0，且进程属于当前用户
+4. 可执行文件不在该系统对应的系统或应用安装目录中
+
+macOS 排除 `/Applications/`、`~/Applications/`、`/usr/sbin/`、`/usr/libexec/`、`/sbin/`、`/System/Library/`、`/System/Applications/` 和 `/Library/Apple/`。
+
+Linux 排除 `/usr/sbin/`、`/usr/libexec/`、`/sbin/`、`/lib/systemd/`、`/snap/` 和 `/var/lib/`。
+
+Windows 在存在工作目录时以工作目录判断项目归属，排除 Windows、Program Files、ProgramData 和 AppData 目录。工作目录缺失时排除上述系统安装根目录。这个规则与 `main/windows` 的实现一致，因此项目目录中的进程即使可执行文件位于 `Program Files`，也会被识别为项目服务。
+
+UDP 端口会显示在「全部端口」范围中，但不会计入项目服务。
+
+## 更新机制
+
+原 Swift 版本使用 Sparkle。跨平台重构使用 GitHub Releases API 检查最新版本，比较当前版本与 `tag_name`，并在发现更新时显示下载入口。打开链接前会验证地址必须属于 `https://github.com/pkc918/DevPilot/releases`。
+
+这种实现不依赖 macOS 专用的 Sparkle 框架或签名 appcast，可在 macOS、Windows、Linux 上使用同一套逻辑。
+
+## 终止语义
+
+- 关闭单个详情行时只终止该行对应进程
+- 关闭分组行时终止该端口下所有去重后的 PID
+- Unix 平台发送 `SIGTERM`，不强制杀死进程
+- Windows 优先执行 `taskkill /T`，失败时执行 `taskkill /T /F`
+- 终止操作完成后等待 400 毫秒并重新扫描端口状态
