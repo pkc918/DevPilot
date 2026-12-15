@@ -1,0 +1,25 @@
+{
+  "name": "DevPilot",
+  "slug": "devpilot",
+  "identifier": "pkc918.DevPilot",
+  "version": "0.2.0",
+  "publisher": "pkc918",
+  "out": "build",
+  "icon": "resources/icon.png",
+  "macos": {
+    "minimumSystemVersion": "13.0",
+    "infoPlist": {
+      "LSApplicationCategoryType": "public.app-category.developer-tools",
+      "CFBundleVersion": "39"
+    }
+  },
+  "windows": {
+    "displayName": "DevPilot"
+  },
+  "linux": {
+    "maintainer": "pkc918",
+    "comment": "Monitor local development service ports and processes",
+    "categories": ["Development", "Utility"],
+    "webview": false
+  }
+}
