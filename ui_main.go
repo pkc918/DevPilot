@@ -57,14 +57,6 @@ func (a *AppState) topBarView(titleBar ui.Reader[ui.TitleBar]) ui.Element {
 			s.Padding(0, bar.Right+12, 0, bar.Left+12),
 		)
 	})).Children(func() {
-		if appIconBitmap != nil {
-			ui.Image(appIconBitmap).Fit(ui.Contain).Style(
-				s.Width(30),
-				s.Height(30),
-				s.Radius(7),
-			)
-		}
-		ui.Text(AppName).Style(brandTitleStyle)
 		ui.Spacer()
 
 		search := ui.SearchField(a.query).

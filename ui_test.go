@@ -58,6 +58,9 @@ func TestMainViewTableInteractions(t *testing.T) {
 			t.Errorf("missing %q in main window: %q", text, tt.Texts())
 		}
 	}
+	if tt.HasText(AppName) {
+		t.Fatalf("main window should not show the app name in the top-left: %q", tt.Texts())
+	}
 	for _, action := range []string{"拷贝项目路径", "关闭端口服务", "关闭此端口的所有服务"} {
 		if _, ok := tt.AccessByRole(ui.RoleButton, action); !ok {
 			t.Errorf("missing direct row action %q", action)

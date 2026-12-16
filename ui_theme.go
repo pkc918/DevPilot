@@ -38,11 +38,6 @@ var (
 		s.BorderWidth(0, 0, 1, 0),
 		s.BorderColor(cardBorder),
 	)
-	brandTitleStyle = s.Of(
-		s.FontSize(16),
-		s.FontWeight(s.Semibold),
-		s.NoWrap(true),
-	)
 	searchFieldStyle = s.Of(
 		s.Width(300),
 		s.Height(34),
