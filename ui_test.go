@@ -434,7 +434,10 @@ func TestMainViewSettingsUpdateAndPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	for _, text := range []string{"设置与更新", "自动刷新端口状态", "v0.2.2", "Build 39"} {
+	if !tt.HasExactText("设置") {
+		t.Errorf("settings dialog missing title: %q", tt.Texts())
+	}
+	for _, text := range []string{"自动刷新端口状态", "v0.2.2", "Build 39", "检查新版本"} {
 		if !tt.HasText(text) {
 			t.Errorf("settings dialog missing %q: %q", text, tt.Texts())
 		}
@@ -469,7 +472,7 @@ func TestMainViewSettingsUpdateAndPersistence(t *testing.T) {
 		t.Fatalf("opened URLs = %v", opened)
 	}
 
-	if err := tt.Click("完成"); err != nil {
+	if err := tt.Click("确定"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -676,11 +679,11 @@ func TestMainViewFitsMinimumWindowWidth(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	rect, ok := tt.Find("设置与更新")
+	rect, ok := tt.Find("设置")
 	if !ok || rect.X < 0 || rect.X+rect.W > 820 || rect.Y < 0 || rect.Y+rect.H > 640 {
 		t.Fatalf("settings dialog outside minimum window: %+v, found=%v", rect, ok)
 	}
-	if err := tt.Click("完成"); err != nil {
+	if err := tt.Click("确定"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

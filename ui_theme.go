@@ -20,6 +20,27 @@ var (
 )
 
 var (
+	dialogBackground     = s.LightDark(s.Hex("#ffffff"), s.Hex("#202020"))
+	dialogBorder         = s.LightDark(s.Hex("#d6d6d6"), s.Hex("#454545"))
+	dialogDivider        = s.LightDark(s.Hex("#e4e4e4"), s.Hex("#373737"))
+	dialogText           = s.LightDark(s.Hex("#1f1f1f"), s.Hex("#eeeeee"))
+	dialogSectionText    = s.LightDark(s.Hex("#191919"), s.Hex("#e9e9e9"))
+	dialogMutedText      = s.LightDark(s.Hex("#757575"), s.Hex("#a3a3a3"))
+	dialogLabelText      = s.LightDark(s.Hex("#696969"), s.Hex("#adadad"))
+	dialogButtonSurface  = s.LightDark(s.Hex("#f5f5f5"), s.Hex("#282828"))
+	dialogButtonHover    = s.LightDark(s.Hex("#ebebeb"), s.Hex("#323232"))
+	dialogButtonPressed  = s.LightDark(s.Hex("#e1e1e1"), s.Hex("#3a3a3a"))
+	dialogPrimarySurface = s.LightDark(s.Hex("#202020"), s.Hex("#dddddd"))
+	dialogPrimaryHover   = s.LightDark(s.Hex("#2d2d2d"), s.Hex("#e8e8e8"))
+	dialogPrimaryPressed = s.LightDark(s.Hex("#141414"), s.Hex("#c9c9c9"))
+	dialogPrimaryText    = s.LightDark(s.Hex("#ffffff"), s.Hex("#202020"))
+	dialogSwitchTrackOn  = s.LightDark(s.Hex("#2b2b2b"), s.Hex("#c4c4c4"))
+	dialogSwitchTrackOff = s.LightDark(s.Hex("#d0d0d0"), s.Hex("#454545"))
+	dialogSwitchKnobOn   = s.LightDark(s.Hex("#ffffff"), s.Hex("#242424"))
+	dialogSwitchKnobOff  = s.LightDark(s.Hex("#8a8a8a"), s.Hex("#adadad"))
+)
+
+var (
 	rootStyle = s.Of(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
@@ -411,56 +432,76 @@ var (
 	)
 
 	dialogPanelStyle = s.Of(
-		s.Width(460),
-		s.Padding(24),
-		s.Gap(18),
-		s.Radius(16),
-		s.Background(cardBackground),
-		s.BorderWidth(1),
-		s.BorderColor(cardBorder),
+		s.Width(448),
+		s.MinWidth(448),
+		s.MaxWidth(448),
+		s.Padding(0),
+		s.Gap(0),
+		s.Radius(14),
+		s.Background(dialogBackground),
+		s.BorderWidth(0),
 		s.Shadow(
-			s.BoxShadow{Y: 10, Blur: 34, Color: s.RGBA(0, 0, 0, 0.20)},
-			s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(0, 0, 0, 0.10)},
+			s.BoxShadow{Y: 12, Blur: 32, Color: s.RGBA(0, 0, 0, 0.32)},
 		),
 	)
-	dialogIconWrapStyle = s.Of(
-		s.Width(38),
-		s.Height(38),
-		s.Radius(10),
-		s.Background(subtleSurface),
+	dialogHeaderStyle = s.Of(
+		s.Width(s.Fill),
+		s.Height(56),
+		s.Padding(0, 24),
+		s.Direction(s.Horizontal),
 		s.Align(s.Center),
-		s.Justify(s.Center),
+		s.Justify(s.SpaceBetween),
 	)
 	dialogTitleStyle = s.Of(
-		s.FontSize(18),
-		s.FontWeight(s.Bold),
+		s.FontSize(16),
+		s.FontWeight(s.Medium),
+		s.FixedLineHeight(22),
+		s.TextColor(dialogText),
+		s.NoWrap(true),
 	)
-	dialogSectionTitleStyle = s.Of(
-		s.FontSize(11),
-		s.FontWeight(s.Semibold),
-		s.TextColor(s.Palette.TextMuted),
-		s.LetterSpacing(0.5),
+	dialogCloseButtonStyle = s.Of(
+		s.Width(28),
+		s.Height(28),
+		s.Padding(0),
+		s.Radius(6),
+		s.Background(s.Transparent),
+		s.BorderWidth(0),
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Hover(s.Background(dialogButtonHover)),
+		s.Pressed(s.Background(dialogButtonPressed)),
 	)
-	settingTitleStyle = s.Of(
-		s.FontSize(13),
-		s.FontWeight(s.Semibold),
+	dialogDividerStyle = s.Of(
+		s.Width(s.Fill),
+		s.Height(1),
+		s.Background(dialogDivider),
 	)
-	settingDescriptionStyle = s.Of(
-		s.FontSize(11),
-		s.TextColor(s.Palette.TextMuted),
-		s.LineHeight(1.4),
+	dialogFooterStyle = s.Of(
+		s.Width(s.Fill),
+		s.Height(56),
+		s.Padding(0, 24),
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.End),
 	)
-	secondaryButtonStyle = s.Of(
+	dialogPrimaryButtonStyle = s.Of(
 		s.Height(32),
-		s.Padding(0, 12),
-		s.Radius(7),
+		s.MinWidth(58),
+		s.Padding(0, 16),
+		s.Radius(8),
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Center),
 		s.Gap(6),
-		s.Background(cardBackground),
-		s.BorderWidth(1),
-		s.BorderColor(cardBorder),
-		s.TextColor(s.Palette.Text),
-		s.Hover(s.Background(subtleSurface)),
-		s.Pressed(s.Background(subtleSurfaceHover)),
+		s.Background(dialogPrimarySurface),
+		s.BorderWidth(0),
+		s.TextColor(dialogPrimaryText),
+		s.FontSize(13),
+		s.FontWeight(s.Medium),
+		s.FixedLineHeight(20),
+		s.Hover(s.Background(dialogPrimaryHover)),
+		s.Pressed(s.Background(dialogPrimaryPressed)),
 	)
 
 	trayRootStyle = s.Of(
