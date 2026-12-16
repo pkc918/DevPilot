@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       version:
-        description: Release tag to embed in packaged builds, for example v0.2.1
+        description: Release tag to embed in packaged builds, for example v0.2.2
         required: false
         type: string
         default: ""
