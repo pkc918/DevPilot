@@ -124,7 +124,7 @@ go tool mygo build -platform windows/arm64,linux/arm64
 为标签构建时，可以通过 `-version` 同时更新安装包元数据和应用内显示的版本：
 
 ```bash
-go tool mygo build -platform darwin/universal -version v0.2.2
+go tool mygo build -platform darwin/universal -version v0.2.3
 ```
 
 ## CI 与发布
