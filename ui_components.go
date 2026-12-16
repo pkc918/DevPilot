@@ -17,8 +17,8 @@ func pathButton(state *AppState, fullPath string, compact bool) ui.Element {
 	}
 	if strings.TrimSpace(fullPath) == "" {
 		return ui.Text("未知项目").Style(
-			s.FontSize(11),
-			s.TextColor(s.Palette.TextMuted),
+			s.FontSize(12),
+			s.TextColor(textMuted),
 			s.Padding(4, 8),
 		)
 	}
@@ -29,11 +29,11 @@ func pathButton(state *AppState, fullPath string, compact bool) ui.Element {
 		ui.Icon(appIcons.folder).Style(
 			s.Width(14),
 			s.Height(14),
-			s.TextColor(s.Palette.Accent),
+			s.TextColor(textMuted),
 		)
 		ui.Text(display).Style(
 			s.FontSize(12),
-			s.FontWeight(s.Medium),
+			s.FontWeight(s.Regular),
 			s.SingleLine(true),
 		)
 	})
@@ -42,6 +42,103 @@ func pathButton(state *AppState, fullPath string, compact bool) ui.Element {
 		m.Item("在文件管理器中打开").OnClick(func() { state.RevealPath(fullPath) })
 	})
 	return button
+}
+
+func projectPathCell(state *AppState, fullPath string) ui.Element {
+	display := compactProjectPath(fullPath, 28)
+	return ui.Row().
+		Group().
+		Style(
+			s.Width(s.Fill),
+			s.Height(24),
+			s.Direction(s.Horizontal),
+			s.Align(s.Center),
+			s.Gap(6),
+			s.MinWidth(0),
+			s.PaddingRight(8),
+			s.Overflow(s.Clip),
+		).
+		Children(func() {
+			button := ui.ButtonBase().
+				Label("在文件管理器中打开项目目录").
+				Tooltip(fullPath).
+				OnClick(func() { state.RevealPath(fullPath) }).
+				Style(pathTextButtonStyle).
+				Children(func() {
+					ui.Text(display).Style(projectPathTextStyle)
+				})
+			button.ContextMenu(func(m *ui.Menu) {
+				m.Item("拷贝路径").OnClick(func() { state.CopyPath(fullPath) })
+				m.Item("在文件管理器中打开").OnClick(func() { state.RevealPath(fullPath) })
+			})
+
+			ui.Row().Style(pathHoverActionsStyle).Children(func() {
+				openFolderAction(state, fullPath)
+				copyPathAction(state, fullPath)
+			})
+		})
+}
+
+func compactProjectPath(fullPath string, maxRunes int) string {
+	normalized := strings.ReplaceAll(strings.TrimSpace(fullPath), "\\", "/")
+	if normalized == "" {
+		return ""
+	}
+	normalized = strings.TrimRight(normalized, "/")
+	if normalized == "" {
+		return "/"
+	}
+	if len([]rune(normalized)) <= maxRunes {
+		return normalized
+	}
+
+	parts := make([]string, 0)
+	for _, part := range strings.Split(normalized, "/") {
+		if part != "" {
+			parts = append(parts, part)
+		}
+	}
+	if len(parts) == 0 {
+		return "/"
+	}
+
+	selected := make([]string, 0, len(parts))
+	used := 2
+	for i := len(parts) - 1; i >= 0; i-- {
+		part := parts[i]
+		add := len([]rune(part))
+		if len(selected) > 0 {
+			add++
+		}
+		if used+add > maxRunes {
+			if len(selected) == 0 {
+				keep := maxRunes - used
+				if keep < 1 {
+					keep = 1
+				}
+				runes := []rune(part)
+				if len(runes) > keep {
+					runes = runes[:keep]
+				}
+				selected = append(selected, string(runes))
+			}
+			break
+		}
+		selected = append([]string{part}, selected...)
+		used += add
+	}
+	if len(selected) == 0 {
+		last := []rune(parts[len(parts)-1])
+		keep := maxRunes - 2
+		if keep < 1 {
+			keep = 1
+		}
+		if len(last) > keep {
+			last = last[:keep]
+		}
+		return "…/" + string(last)
+	}
+	return "…/" + strings.Join(selected, "/")
 }
 
 func compactPathLabel(fullPath string, maxRunes int) string {
@@ -57,15 +154,29 @@ func compactPathLabel(fullPath string, maxRunes int) string {
 }
 
 func copyPathAction(state *AppState, fullPath string) ui.Element {
-	return ui.Button("").
+	return ui.ButtonBase().
 		Label("拷贝项目路径").
 		Tooltip("拷贝路径").
 		OnClick(func() { state.CopyPath(fullPath) }).
-		Style(rowActionButtonStyle).
+		Style(pathHoverButtonStyle).
 		Children(func() {
 			ui.Icon(appIcons.copy).Style(
-				s.Width(15),
-				s.Height(15),
+				s.Width(16),
+				s.Height(16),
+			)
+		})
+}
+
+func openFolderAction(state *AppState, fullPath string) ui.Element {
+	return ui.ButtonBase().
+		Label("打开项目文件夹").
+		Tooltip("打开项目文件夹").
+		OnClick(func() { state.RevealPath(fullPath) }).
+		Style(pathHoverButtonStyle).
+		Children(func() {
+			ui.Icon(appIcons.folder).Style(
+				s.Width(16),
+				s.Height(16),
 			)
 		})
 }
@@ -80,8 +191,8 @@ func closeServiceAction(state *AppState, usages []PortUsage) ui.Element {
 		Style(rowDangerButtonStyle).
 		Children(func() {
 			ui.Icon(appIcons.power).Style(
-				s.Width(15),
-				s.Height(15),
+				s.Width(18),
+				s.Height(18),
 			)
 		})
 }
@@ -97,11 +208,12 @@ func tagElement(text string, icon *ui.SVG, color s.Color) ui.Element {
 	return ui.Row().Style(
 		s.Direction(s.Horizontal),
 		s.Align(s.Center),
+		s.Justify(s.Center),
 		s.Gap(4),
-		s.Padding(3, 7),
-		s.Radius(999),
-		s.Background(color.Alpha(0.12)),
-		s.MinWidth(0),
+		s.Height(20),
+		s.Padding(0, 6),
+		s.Radius(5),
+		s.Background(protocolBadgeBackground(text)),
 	).Children(func() {
 		if icon != nil {
 			ui.Icon(icon).Style(s.Width(11), s.Height(11), s.TextColor(color))
@@ -135,7 +247,7 @@ func emptyState(icon *ui.SVG, titleFn, descriptionFn func() string) ui.Element {
 			ui.Icon(icon).Style(
 				s.Width(27),
 				s.Height(27),
-				s.TextColor(s.Palette.TextMuted),
+				s.TextColor(textMuted),
 			)
 		})
 		ui.Text(titleFn).Style(emptyTitleStyle)
@@ -149,20 +261,20 @@ func trayEmptyState(icon *ui.SVG, titleFn, descriptionFn func() string) ui.Eleme
 			s.Width(44),
 			s.Height(44),
 			s.Radius(12),
-			s.Background(subtleSurface),
+			s.Background(controlBackground),
 			s.Align(s.Center),
 			s.Justify(s.Center),
 		).Children(func() {
 			ui.Icon(icon).Style(
 				s.Width(22),
 				s.Height(22),
-				s.TextColor(s.Palette.TextMuted),
+				s.TextColor(textMuted),
 			)
 		})
 		ui.Text(titleFn).Style(s.FontSize(14), s.FontWeight(s.Semibold))
 		ui.Text(descriptionFn).Style(
 			s.FontSize(11),
-			s.TextColor(s.Palette.TextMuted),
+			s.TextColor(textMuted),
 			s.TextAlign(s.Center),
 		)
 	})

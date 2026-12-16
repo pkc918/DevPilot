@@ -93,7 +93,7 @@ func init() {
 		search:   mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`),
 		terminal: mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>`),
 		stack:    mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2h11a2 2 0 0 1 2 2v11"/></svg>`),
-		settings: mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h6M14 18h6"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg>`),
+		settings: mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`),
 		check:    mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16.5 9"/></svg>`),
 		power:    mustSVG(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.7 6.7a7.5 7.5 0 1 0 10.6 0"/></svg>`),
 	}
@@ -279,7 +279,7 @@ func processBrandColor(brand string) s.Color {
 	case "wechat":
 		return s.RGB(26, 184, 59)
 	default:
-		return s.Palette.Text
+		return textPrimary
 	}
 }
 
@@ -288,7 +288,7 @@ func processIconElement(text, executablePath string, multiple bool, size float32
 		return ui.Icon(appIcons.stack).Style(
 			s.Width(size),
 			s.Height(size),
-			s.TextColor(s.Palette.TextMuted),
+			s.TextColor(textMuted),
 		)
 	}
 	brand := MatchProcessBrand(text, executablePath, false)
@@ -314,15 +314,15 @@ func processIconElement(text, executablePath string, multiple bool, size float32
 	return ui.Box().Style(
 		s.Width(size),
 		s.Height(size),
-		s.Radius(6),
-		s.Background(s.Palette.SurfacePressed),
+		s.Radius(4),
+		s.Background(cardBorder),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 	).Children(func() {
 		ui.Text(initial).Style(
 			s.FontSize(10),
 			s.FontWeight(s.Semibold),
-			s.TextColor(s.Palette.TextMuted),
+			s.TextColor(textMuted),
 		)
 	})
 }

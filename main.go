@@ -90,8 +90,10 @@ func (a *desktopApp) ready() {
 		MinWidth:             820,
 		MinHeight:            640,
 		TitleBarStyle:        mygo.TitleBarHidden,
-		TitleBarHeight:       58,
-		TrafficLightPosition: &mygo.Point{X: 16, Y: 19},
+		TitleBarHeight:       45,
+		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+		BackgroundColor:      "#151515",
+		CornerRadius:         16,
 		StateKey:             "main",
 		Content:              ui.View(a.state.mainView),
 	})

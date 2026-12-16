@@ -131,7 +131,7 @@ var (
 	)
 	settingsUpdateErrorStyle = s.Of(
 		settingsUpdateStatusStyle,
-		s.TextColor(s.Palette.Danger),
+		s.TextColor(dangerColor),
 	)
 	settingsUpdateMessageStyle = s.Of(
 		s.FontSize(12),
@@ -213,7 +213,7 @@ func (a *AppState) settingsDialog() {
 				ui.Row().Style(settingsGeneralRowStyle).Children(func() {
 					ui.Column().Style(settingsGeneralTextStyle).Children(func() {
 						ui.Text("自动刷新端口状态").Style(settingsItemTitleStyle)
-						ui.Text("关闭后仍可在主窗口工具栏手动刷新。").
+						ui.Text("关闭后仍可在主窗口底栏手动刷新。").
 							Style(settingsItemDescriptionStyle)
 					})
 					settingsSwitch(a.autoRefresh)
@@ -274,14 +274,14 @@ func (a *AppState) settingsDialog() {
 							ui.Row().
 								Style(
 									settingsStatusCardStyle,
-									s.Background(s.Palette.Danger.Alpha(0.10)),
-									s.BorderColor(s.Palette.Danger.Alpha(0.28)),
+									s.Background(dangerColor.Alpha(0.10)),
+									s.BorderColor(dangerColor.Alpha(0.28)),
 								).
 								Children(func() {
 									ui.Icon(appIcons.warning).Style(
 										s.Width(15),
 										s.Height(15),
-										s.TextColor(s.Palette.Danger),
+										s.TextColor(dangerColor),
 									)
 									ui.Text(func() string { return a.updateResult.Get().Message }).
 										Style(settingsUpdateErrorStyle, s.Grow(1), s.MinWidth(0))

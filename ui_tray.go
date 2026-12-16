@@ -19,7 +19,8 @@ func (a *AppState) TrayVisiblePorts() []PortUsage {
 }
 
 func (a *AppState) trayView() {
-	a.AttachUI()
+	current := a.AttachUI()
+	current.SetTheme(appTheme())
 
 	ui.Column().Style(trayRootStyle).Children(func() {
 		ui.Row().Style(trayHeaderStyle).Children(func() {
@@ -44,7 +45,7 @@ func (a *AppState) trayView() {
 					ui.Icon(appIcons.refresh).Style(
 						s.Width(15),
 						s.Height(15),
-						s.TextColor(s.Palette.TextMuted),
+						s.TextColor(textMuted),
 					)
 				})
 			ui.Button("").
@@ -60,7 +61,7 @@ func (a *AppState) trayView() {
 					ui.Icon(appIcons.window).Style(
 						s.Width(15),
 						s.Height(15),
-						s.TextColor(s.Palette.TextMuted),
+						s.TextColor(textMuted),
 					)
 				})
 		})
@@ -142,15 +143,15 @@ func (a *AppState) trayServiceRow(port PortUsage, listRow ui.ListRow) {
 					pathButton(a, port.WorkingDirectory, true)
 				} else {
 					ui.Text("未知项目").Style(
-						s.FontSize(11),
-						s.TextColor(s.Palette.TextMuted),
+						s.FontSize(12),
+						s.TextColor(textMuted),
 						s.Padding(4, 8),
 					)
 				}
 			})
 			ui.Text(port.ServerLabel()).Style(
 				s.FontSize(10),
-				s.TextColor(s.Palette.TextMuted),
+				s.TextColor(textMuted),
 				s.NoWrap(true),
 			)
 		})

@@ -53,10 +53,17 @@ func TestMainViewTableInteractions(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	for _, text := range []string{"端口与进程", "本机开发服务端口、进程和监听状态", "3000", "5432", "npm", "brew"} {
+	for _, text := range []string{
+		"PID", "进程", "项目路径", "协议", "地址", "端口", "状态", "操作",
+		"3000", "5432", "npm", "brew",
+		"已列出", "原始 8 行", "解析 4 个端口", "上次刷新", "15:04:05",
+	} {
 		if !tt.HasText(text) {
 			t.Errorf("missing %q in main window: %q", text, tt.Texts())
 		}
+	}
+	if tt.HasExactText("端口与进程") {
+		t.Fatalf("legacy hero title should not be shown: %q", tt.Texts())
 	}
 	if tt.HasText(AppName) {
 		t.Fatalf("main window should not show the app name in the top-left: %q", tt.Texts())
@@ -85,14 +92,14 @@ func TestMainViewTableInteractions(t *testing.T) {
 	}
 
 	// The path button opens a file manager, and its menu copies the path.
-	if err := tt.Click(".../site"); err != nil {
+	if err := tt.Click("/work/site"); err != nil {
 		t.Fatal(err)
 	}
 	revealed, copied, _ := platform.snapshot()
 	if !reflect.DeepEqual(revealed, []string{"/work/site"}) {
 		t.Fatalf("revealed paths = %v", revealed)
 	}
-	if err := tt.RightClick(".../site"); err != nil {
+	if err := tt.RightClick("/work/site"); err != nil {
 		t.Fatal(err)
 	}
 	menu := tt.Menu()
@@ -159,7 +166,7 @@ func TestMainViewTableInteractions(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("7777") || !tt.HasText("go") || !tt.HasText(".../new-api") {
+	if !tt.HasText("7777") || !tt.HasText("go") || !tt.HasText("/work/new-api") {
 		t.Fatalf("refresh did not update the table: %q", tt.Texts())
 	}
 
@@ -662,7 +669,7 @@ func TestMainViewFitsMinimumWindowWidth(t *testing.T) {
 	tt := ui.NewTester(state.mainView, 820, 640)
 	t.Cleanup(tt.Close)
 	tt.Frame()
-	for _, label := range []string{"端口", "协议", "进程", "项目", "PID", "地址", "状态", "操作"} {
+	for _, label := range []string{"PID", "进程", "项目路径", "协议", "地址", "端口", "状态", "操作"} {
 		rect, ok := tt.Find(label)
 		if !ok {
 			t.Fatalf("header %q not found", label)

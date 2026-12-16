@@ -44,6 +44,8 @@ type AppState struct {
 	errorMessage   *ui.Signal[string]
 	lastUpdated    *ui.Signal[time.Time]
 	diagnostic     *ui.Signal[string]
+	rawCount       *ui.Signal[int]
+	parsedCount    *ui.Signal[int]
 	scope          *ui.Signal[int]
 	protocolFilter *ui.Signal[int]
 	query          *ui.Signal[string]
@@ -96,6 +98,8 @@ func NewAppState(deps AppDeps) *AppState {
 		errorMessage:   ui.NewSignal(""),
 		lastUpdated:    ui.NewSignal(time.Time{}),
 		diagnostic:     ui.NewSignal("尚未执行扫描"),
+		rawCount:       ui.NewSignal(0),
+		parsedCount:    ui.NewSignal(0),
 		scope:          ui.NewSignal(int(ScopeProject)),
 		protocolFilter: ui.NewSignal(0),
 		query:          ui.NewSignal(""),
@@ -180,6 +184,8 @@ func (a *AppState) finishScan(result PortScanResult, err error, showActivity boo
 	}
 	normalized := NormalizePorts(result.Ports)
 	a.ports.Set(normalized)
+	a.rawCount.Set(result.RawCount)
+	a.parsedCount.Set(len(normalized))
 	a.diagnostic.Set(result.Diagnostic)
 	a.lastUpdated.Set(a.now())
 	a.errorMessage.Set("")
@@ -307,6 +313,22 @@ func (a *AppState) DiagnosticText() string {
 		timeText = updated.Format("15:04:05")
 	}
 	return timeText + " · " + a.diagnostic.Get()
+}
+
+func (a *AppState) RawCount() int {
+	return a.rawCount.Get()
+}
+
+func (a *AppState) ParsedCount() int {
+	return a.parsedCount.Get()
+}
+
+func (a *AppState) LastUpdatedText() string {
+	updated := a.lastUpdated.Get()
+	if updated.IsZero() {
+		return "尚未刷新"
+	}
+	return updated.Format("15:04:05")
 }
 
 func (a *AppState) TrayTitle() string {
