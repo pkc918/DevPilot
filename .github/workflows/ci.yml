@@ -76,7 +76,8 @@ jobs:
         run: pnpm build
 
   macos:
-    runs-on: macos-latest
+    # Keep releases off the ARM64 queue while still building a universal DMG.
+    runs-on: ${{ inputs.version && 'macos-26-intel' || 'macos-latest' }}
     env:
       RELEASE_VERSION: ${{ inputs.version }}
     steps:
