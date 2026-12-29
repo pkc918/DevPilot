@@ -1,6 +1,6 @@
 export const siteContent = {
   name: 'DevPilot',
-  version: 'v0.2.4',
+  version: 'v0.2.5',
   requirement: 'macOS 15+',
   eyebrow: 'LOCAL PORT INTELLIGENCE',
   hero: {
